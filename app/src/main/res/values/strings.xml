@@ -14,12 +14,14 @@
     <string name="cd_presets">Presets</string>
     <string name="sheet_presets_title">Presets</string>
     <string name="sheet_presets_subtitle">Save and switch caption style presets</string>
-    <string name="section_save_current_preset">SAVE CURRENT STYLE</string>
+    <string name="action_add_preset">New Preset</string>
+    <string name="dialog_add_preset_title">New Preset</string>
+    <string name="dialog_add_preset_hint">Saves your current caption style as a reusable preset.</string>
     <string name="field_preset_name">Preset name</string>
     <string name="action_save_preset">Save Preset</string>
     <string name="section_user_presets">MY PRESETS</string>
     <string name="section_builtin_presets">BUILT-IN PRESETS</string>
-    <string name="presets_empty_hint">No saved presets yet. Name your current style above and save it to switch back anytime.</string>
+    <string name="presets_empty_hint">No saved presets yet. Tap New Preset above to save your current style and switch back anytime.</string>
     <string name="preset_applied">Applied preset: %1$s</string>
     <string name="preset_deleted">Deleted preset: %1$s</string>
     <string name="preset_name_blank">Enter a preset name first</string>

@@ -14,12 +14,14 @@
     <string name="cd_presets">预设</string>
     <string name="sheet_presets_title">预设</string>
     <string name="sheet_presets_subtitle">保存并切换字幕样式预设</string>
-    <string name="section_save_current_preset">保存当前样式</string>
+    <string name="action_add_preset">新增预设</string>
+    <string name="dialog_add_preset_title">新增预设</string>
+    <string name="dialog_add_preset_hint">将当前字幕样式保存为可重复使用的预设。</string>
     <string name="field_preset_name">预设名称</string>
     <string name="action_save_preset">保存预设</string>
     <string name="section_user_presets">我的预设</string>
     <string name="section_builtin_presets">内置预设</string>
-    <string name="presets_empty_hint">还没有保存的预设。在上方给当前样式命名并保存，之后可随时切换。</string>
+    <string name="presets_empty_hint">还没有保存的预设。点击上方的「新增预设」保存当前样式，之后可随时切换。</string>
     <string name="preset_applied">已应用预设：%1$s</string>
     <string name="preset_deleted">已删除预设：%1$s</string>
     <string name="preset_name_blank">请先输入预设名称</string>
