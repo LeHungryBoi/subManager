@@ -5,7 +5,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.R
 import com.example.model.CaptionConfig
+import com.example.model.DefaultPresets
 import com.example.model.PresetConfig
+import com.example.model.PresetSyncState
 import com.example.model.StylingCategory
 import com.example.service.PresetStore
 import com.example.service.SystemCaptionBridge
@@ -61,6 +63,13 @@ class CaptionViewModel(application: Application) : AndroidViewModel(application)
   private val _activePresetId = MutableStateFlow<String?>(null)
   val activePresetId: StateFlow<String?> = _activePresetId.asStateFlow()
 
+  private val _presetSyncState = MutableStateFlow(PresetSyncState.UNSAVED)
+  val presetSyncState: StateFlow<PresetSyncState> = _presetSyncState.asStateFlow()
+
+  // Preset the current style was last loaded from or saved as; used to distinguish
+  // "modified from a preset" vs "never saved as a preset".
+  private var basePresetId: String? = null
+
   private val _uiEvents = MutableSharedFlow<String>()
   val uiEvents: SharedFlow<String> = _uiEvents.asSharedFlow()
 
@@ -71,11 +80,26 @@ class CaptionViewModel(application: Application) : AndroidViewModel(application)
         _systemConfig.value = updatedSystem
       }
     }
+    refreshPresetState()
+  }
+
+  private fun refreshPresetState() {
+    val config = _customConfig.value
+    val allPresets = _userPresets.value + DefaultPresets.list
+    val base = basePresetId
+    val matching = allPresets.firstOrNull { it.id == base && it.config == config }
+      ?: allPresets.firstOrNull { it.config == config }
+    _activePresetId.value = matching?.id
+    _presetSyncState.value = when {
+      matching != null -> PresetSyncState.SAVED
+      base != null && allPresets.any { it.id == base } -> PresetSyncState.MODIFIED
+      else -> PresetSyncState.UNSAVED
+    }
   }
 
   fun updateCustomConfig(transform: (CaptionConfig) -> CaptionConfig) {
     _customConfig.value = transform(_customConfig.value)
-    _activePresetId.value = null
+    refreshPresetState()
   }
 
   fun setCategory(category: StylingCategory) {
@@ -102,7 +126,8 @@ class CaptionViewModel(application: Application) : AndroidViewModel(application)
     val currentSystem = bridge.readSystemConfig()
     _systemConfig.value = currentSystem
     _customConfig.value = currentSystem
-    _activePresetId.value = null
+    basePresetId = null
+    refreshPresetState()
     viewModelScope.launch {
       _uiEvents.emit(text(R.string.msg_synced_from_os))
     }
@@ -143,7 +168,8 @@ class CaptionViewModel(application: Application) : AndroidViewModel(application)
 
   fun applyPreset(preset: PresetConfig) {
     _customConfig.value = preset.config
-    _activePresetId.value = preset.id
+    basePresetId = preset.id
+    refreshPresetState()
     viewModelScope.launch {
       _uiEvents.emit(text(R.string.preset_applied, preset.displayName(appContext)))
     }
@@ -165,7 +191,8 @@ class CaptionViewModel(application: Application) : AndroidViewModel(application)
     )
     _userPresets.value = _userPresets.value + newPreset
     presetStore.saveUserPresets(_userPresets.value)
-    _activePresetId.value = newPreset.id
+    basePresetId = newPreset.id
+    refreshPresetState()
     viewModelScope.launch {
       _uiEvents.emit(text(R.string.preset_saved, newPreset.name))
     }
@@ -174,9 +201,10 @@ class CaptionViewModel(application: Application) : AndroidViewModel(application)
   fun deletePreset(preset: PresetConfig) {
     _userPresets.value = _userPresets.value.filterNot { it.id == preset.id }
     presetStore.saveUserPresets(_userPresets.value)
-    if (_activePresetId.value == preset.id) {
-      _activePresetId.value = null
+    if (basePresetId == preset.id) {
+      basePresetId = null
     }
+    refreshPresetState()
     viewModelScope.launch {
       _uiEvents.emit(text(R.string.preset_deleted, preset.displayName(appContext)))
     }

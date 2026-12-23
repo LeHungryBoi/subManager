@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Build
@@ -44,6 +45,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -51,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.model.PresetSyncState
 import com.example.ui.components.CategorySegmentedControl
 import com.example.ui.components.HighDensityStylingControls
 import com.example.ui.components.PresetsBottomSheet
@@ -74,6 +77,7 @@ fun CaptionTunerScreen(
   val activeCategory by viewModel.activeCategory.collectAsState()
   val userPresets by viewModel.userPresets.collectAsState()
   val activePresetId by viewModel.activePresetId.collectAsState()
+  val presetSyncState by viewModel.presetSyncState.collectAsState()
 
   val snackbarHostState = remember { SnackbarHostState() }
   val scrollState = rememberLazyListState()
@@ -148,11 +152,22 @@ fun CaptionTunerScreen(
             onClick = { showPresetsSheet = true },
             modifier = Modifier.testTag("topbar_presets_button")
           ) {
-            Icon(
-              imageVector = Icons.Default.Bookmarks,
-              contentDescription = stringResource(R.string.cd_presets),
-              tint = MaterialTheme.colorScheme.onSurface
-            )
+            Box(contentAlignment = Alignment.TopEnd) {
+              Icon(
+                imageVector = Icons.Default.Bookmarks,
+                contentDescription = stringResource(R.string.cd_presets),
+                tint = MaterialTheme.colorScheme.onSurface
+              )
+              if (presetSyncState != PresetSyncState.SAVED) {
+                Box(
+                  modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.tertiary)
+                    .testTag("topbar_presets_unsaved_dot")
+                )
+              }
+            }
           }
 
           // Action 2: Tools & ADB Sheet (Houses all non-styling settings)
@@ -308,6 +323,7 @@ fun CaptionTunerScreen(
     PresetsBottomSheet(
       userPresets = userPresets,
       activePresetId = activePresetId,
+      presetSyncState = presetSyncState,
       currentConfig = customConfig,
       onApplyPreset = { preset ->
         viewModel.applyPreset(preset)

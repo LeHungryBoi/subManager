@@ -14,6 +14,12 @@ enum class StylingCategory(val labelRes: Int) {
   EDGE(R.string.category_edge)
 }
 
+enum class PresetSyncState {
+  SAVED,
+  MODIFIED,
+  UNSAVED
+}
+
 enum class EdgeType(val labelRes: Int, val systemId: Int) {
   NONE(R.string.edge_none, 0),
   OUTLINE(R.string.edge_outline, 1),

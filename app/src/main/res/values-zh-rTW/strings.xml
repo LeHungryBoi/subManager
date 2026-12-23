@@ -27,6 +27,9 @@
     <string name="preset_name_blank">請先輸入預設名稱</string>
     <string name="preset_active_badge">目前預設</string>
     <string name="action_delete_preset">刪除預設</string>
+    <string name="preset_warning_unsaved">目前樣式尚未儲存為預設</string>
+    <string name="preset_warning_modified">目前樣式已修改，尚未儲存</string>
+    <string name="cd_toggle_builtin_presets">展開或收合內建預設</string>
 
     <string name="msg_synced_from_os">已從 Android 系統字幕設定同步自訂預覽</string>
     <string name="msg_permission_granted">已授予 WRITE_SECURE_SETTINGS 權限！</string>

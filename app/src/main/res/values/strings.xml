@@ -27,6 +27,9 @@
     <string name="preset_name_blank">Enter a preset name first</string>
     <string name="preset_active_badge">Active preset</string>
     <string name="action_delete_preset">Delete preset</string>
+    <string name="preset_warning_unsaved">Current style is not saved as a preset</string>
+    <string name="preset_warning_modified">Current style was modified — not saved</string>
+    <string name="cd_toggle_builtin_presets">Expand or collapse built-in presets</string>
 
     <string name="msg_synced_from_os">Synced custom preview with Android OS settings</string>
     <string name="msg_permission_granted">WRITE_SECURE_SETTINGS is granted!</string>
