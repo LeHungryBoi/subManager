@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -54,6 +53,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -566,27 +568,21 @@ fun CaptionTextRenderer(
             )
         ) {
           if (config.edgeType == EdgeType.OUTLINE) {
-            val strokeDp = (1.4.dp * config.edgeWidth)
-            val outlineOffsets = listOf(
-              Pair(-strokeDp, 0.dp),
-              Pair(strokeDp, 0.dp),
-              Pair(0.dp, -strokeDp),
-              Pair(0.dp, strokeDp),
-              Pair(-strokeDp, -strokeDp),
-              Pair(strokeDp, strokeDp),
-              Pair(-strokeDp, strokeDp),
-              Pair(strokeDp, -strokeDp)
-            )
-            outlineOffsets.forEach { (ox, oy) ->
-              Text(
-                text = line,
-                style = textStyle.copy(
-                  color = config.resolvedEdgeColor,
-                  shadow = null
-                ),
-                modifier = Modifier.offset(x = ox, y = oy)
+            // True glyph stroke: half of the stroke sits inside the glyph and is covered by
+            // the fill layer below, so visible outline thickness is edgeWidth * 1dp.
+            val strokeWidthPx = with(density) { (config.edgeWidth * 2f).dp.toPx() }
+            Text(
+              text = line,
+              style = textStyle.copy(
+                color = config.resolvedEdgeColor,
+                shadow = null,
+                drawStyle = Stroke(
+                  width = strokeWidthPx,
+                  join = StrokeJoin.Round,
+                  cap = StrokeCap.Round
+                )
               )
-            }
+            )
           }
 
           Text(
