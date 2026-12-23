@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Sync
@@ -50,7 +51,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.components.CategorySegmentedControl
 import com.example.ui.components.HighDensityStylingControls
+import com.example.ui.components.PresetsBottomSheet
 import com.example.ui.components.SystemToolsBottomSheet
 import com.example.ui.components.YouTubePlayerPreview
 import com.example.viewmodel.CaptionViewModel
@@ -68,6 +71,9 @@ fun CaptionTunerScreen(
   val previewText by viewModel.previewText.collectAsState()
   val selectedBackdrop by viewModel.selectedBackdrop.collectAsState()
   val isFullscreen by viewModel.isFullscreen.collectAsState()
+  val activeCategory by viewModel.activeCategory.collectAsState()
+  val userPresets by viewModel.userPresets.collectAsState()
+  val activePresetId by viewModel.activePresetId.collectAsState()
 
   val snackbarHostState = remember { SnackbarHostState() }
   val scrollState = rememberLazyListState()
@@ -76,6 +82,15 @@ fun CaptionTunerScreen(
   // Non-styling settings bottom sheet state
   var showToolsSheet by remember { mutableStateOf(false) }
   val toolsSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+  // Presets bottom sheet state
+  var showPresetsSheet by remember { mutableStateOf(false) }
+  val presetsSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+  // Reset scroll position when switching styling category
+  LaunchedEffect(activeCategory) {
+    scrollState.scrollToItem(0)
+  }
 
   // Back button handling in device fullscreen preview
   BackHandler(enabled = isFullscreen) {
@@ -128,7 +143,19 @@ fun CaptionTunerScreen(
           }
         },
         actions = {
-          // Action 1: Tools & ADB Sheet (Houses all non-styling settings)
+          // Action 1: Presets Sheet (Built-in & custom style presets)
+          IconButton(
+            onClick = { showPresetsSheet = true },
+            modifier = Modifier.testTag("topbar_presets_button")
+          ) {
+            Icon(
+              imageVector = Icons.Default.Bookmarks,
+              contentDescription = stringResource(R.string.cd_presets),
+              tint = MaterialTheme.colorScheme.onSurface
+            )
+          }
+
+          // Action 2: Tools & ADB Sheet (Houses all non-styling settings)
           IconButton(
             onClick = { showToolsSheet = true },
             modifier = Modifier.testTag("topbar_tools_button")
@@ -140,7 +167,7 @@ fun CaptionTunerScreen(
             )
           }
 
-          // Action 2: Fast sync from OS
+          // Action 3: Fast sync from OS
           IconButton(
             onClick = viewModel::syncFromSystem,
             modifier = Modifier.testTag("topbar_sync_system")
@@ -153,7 +180,7 @@ fun CaptionTunerScreen(
 
           Spacer(modifier = Modifier.width(4.dp))
 
-          // Action 3: Pinned High-Frequency APPLY Action Button
+          // Action 4: Pinned High-Frequency APPLY Action Button
           Button(
             onClick = viewModel::applyToSystem,
             colors = ButtonDefaults.buttonColors(
@@ -213,13 +240,25 @@ fun CaptionTunerScreen(
         )
       }
 
-      // 2. High-Density Styling Controls - INDEPENDENTLY SCROLLING BENEATH
+      // 2. Category Segmented Tabs (Layout / Text / Background / Edge)
+      Box(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 12.dp, vertical = 2.dp)
+      ) {
+        CategorySegmentedControl(
+          selected = activeCategory,
+          onSelect = viewModel::setCategory
+        )
+      }
+
+      // 3. High-Density Styling Controls - INDEPENDENTLY SCROLLING BENEATH
       LazyColumn(
         state = scrollState,
         contentPadding = PaddingValues(
           start = 12.dp,
           end = 12.dp,
-          top = 2.dp,
+          top = 6.dp,
           bottom = 16.dp
         ),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -230,6 +269,7 @@ fun CaptionTunerScreen(
         item {
           HighDensityStylingControls(
             config = customConfig,
+            category = activeCategory,
             onConfigChange = { newConfig ->
               viewModel.updateCustomConfig { newConfig }
             }
@@ -256,6 +296,27 @@ fun CaptionTunerScreen(
         scope.launch { toolsSheetState.hide() }
           .invokeOnCompletion { showToolsSheet = false }
       }
+    )
+  }
+
+  // Presets Bottom Sheet (Built-in presets + user-saved presets)
+  if (showPresetsSheet) {
+    val dismissPresetsSheet: () -> Unit = {
+      scope.launch { presetsSheetState.hide() }
+        .invokeOnCompletion { showPresetsSheet = false }
+    }
+    PresetsBottomSheet(
+      userPresets = userPresets,
+      activePresetId = activePresetId,
+      currentConfig = customConfig,
+      onApplyPreset = { preset ->
+        viewModel.applyPreset(preset)
+        dismissPresetsSheet()
+      },
+      onSavePreset = viewModel::savePreset,
+      onDeletePreset = viewModel::deletePreset,
+      sheetState = presetsSheetState,
+      onDismiss = dismissPresetsSheet
     )
   }
 }

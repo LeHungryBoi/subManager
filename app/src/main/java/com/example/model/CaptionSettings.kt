@@ -7,6 +7,13 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import com.example.R
 
+enum class StylingCategory(val labelRes: Int) {
+  LAYOUT(R.string.category_layout),
+  TEXT(R.string.category_text),
+  BACKGROUND(R.string.category_background),
+  EDGE(R.string.category_edge)
+}
+
 enum class EdgeType(val labelRes: Int, val systemId: Int) {
   NONE(R.string.edge_none, 0),
   OUTLINE(R.string.edge_outline, 1),

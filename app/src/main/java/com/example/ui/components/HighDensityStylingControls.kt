@@ -52,11 +52,13 @@ import com.example.R
 import com.example.model.CaptionConfig
 import com.example.model.CaptionFontFamily
 import com.example.model.EdgeType
+import com.example.model.StylingCategory
 import kotlin.math.roundToInt
 
 @Composable
 fun HighDensityStylingControls(
   config: CaptionConfig,
+  category: StylingCategory,
   onConfigChange: (CaptionConfig) -> Unit,
   modifier: Modifier = Modifier
 ) {
@@ -82,321 +84,348 @@ fun HighDensityStylingControls(
     )
   }
 
+  val openColorPicker: (Int, Long) -> Unit = { target, initial ->
+    activeColorValue = initial
+    activeColorPickerTarget = target
+  }
+
   Column(
     modifier = modifier.fillMaxWidth(),
     verticalArrangement = Arrangement.spacedBy(8.dp)
   ) {
-    // -------------------------------------------------------------
-    // SECTION 1: SUBTITLE SCALE (GRANULAR)
-    // -------------------------------------------------------------
-    DensitySectionCard(title = stringResource(R.string.section_subtitle_scale)) {
+    when (category) {
+      StylingCategory.LAYOUT -> {
+        SubtitleScaleSection(config, onConfigChange)
+        PositionSection(config, onConfigChange)
+      }
+      StylingCategory.TEXT -> {
+        TextAppearanceSection(config, onConfigChange, openColorPicker)
+      }
+      StylingCategory.BACKGROUND -> {
+        BackgroundSection(config, onConfigChange, openColorPicker)
+        WindowBackgroundSection(config, onConfigChange, openColorPicker)
+      }
+      StylingCategory.EDGE -> {
+        EdgeSection(config, onConfigChange, openColorPicker)
+      }
+    }
+  }
+}
+
+// -------------------------------------------------------------
+// LAYOUT: SUBTITLE SCALE + POSITION & SPACING
+// -------------------------------------------------------------
+@Composable
+private fun SubtitleScaleSection(
+  config: CaptionConfig,
+  onConfigChange: (CaptionConfig) -> Unit
+) {
+  DensitySectionCard(title = stringResource(R.string.section_subtitle_scale)) {
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+      IconButton(
+        onClick = {
+          val newScale = (config.fontScale - 0.05f).coerceIn(0.20f, 3.00f)
+          onConfigChange(config.copy(fontScale = ((newScale * 100).roundToInt() / 100f)))
+        },
+        modifier = Modifier
+          .size(32.dp)
+          .background(MaterialTheme.colorScheme.surface, CircleShape)
+          .testTag("scale_decrease_button")
+      ) {
+        Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.cd_decrease_scale), modifier = Modifier.size(16.dp))
+      }
+
+      Slider(
+        value = config.fontScale,
+        onValueChange = { raw ->
+          val rounded = (raw * 100).roundToInt() / 100f
+          onConfigChange(config.copy(fontScale = rounded))
+        },
+        valueRange = 0.20f..2.50f,
+        modifier = Modifier
+          .weight(1f)
+          .testTag("scale_slider"),
+        colors = SliderDefaults.colors(
+          thumbColor = MaterialTheme.colorScheme.primary,
+          activeTrackColor = MaterialTheme.colorScheme.primary
+        )
+      )
+
+      IconButton(
+        onClick = {
+          val newScale = (config.fontScale + 0.05f).coerceIn(0.20f, 3.00f)
+          onConfigChange(config.copy(fontScale = ((newScale * 100).roundToInt() / 100f)))
+        },
+        modifier = Modifier
+          .size(32.dp)
+          .background(MaterialTheme.colorScheme.surface, CircleShape)
+          .testTag("scale_increase_button")
+      ) {
+        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.cd_increase_scale), modifier = Modifier.size(16.dp))
+      }
+
+      // Value Badge
+      Surface(
+        shape = RoundedCornerShape(6.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        modifier = Modifier.testTag("scale_value_chip")
+      ) {
+        Text(
+          text = "${String.format("%.2f", config.fontScale)}x",
+          fontFamily = FontFamily.Monospace,
+          style = MaterialTheme.typography.labelMedium,
+          fontWeight = FontWeight.Bold,
+          color = MaterialTheme.colorScheme.onPrimaryContainer,
+          modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+      }
+    }
+
+    Text(
+      text = stringResource(
+        R.string.scale_explanation,
+        String.format("%.2f", config.fontScale)
+      ),
+      style = MaterialTheme.typography.labelSmall,
+      fontSize = 9.5.sp,
+      color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+      modifier = Modifier.padding(top = 2.dp, start = 2.dp)
+    )
+  }
+}
+
+@Composable
+private fun PositionSection(
+  config: CaptionConfig,
+  onConfigChange: (CaptionConfig) -> Unit
+) {
+  DensitySectionCard(title = stringResource(R.string.section_position_layout)) {
+    CompactSliderRow(
+      label = stringResource(R.string.label_bottom_distance),
+      value = config.verticalPositionPercent,
+      valueDisplay = "${(config.verticalPositionPercent * 100).roundToInt()}%",
+      onValueChange = { onConfigChange(config.copy(verticalPositionPercent = it)) },
+      range = 0.05f..0.45f
+    )
+
+    Spacer(modifier = Modifier.height(4.dp))
+
+    CompactSliderRow(
+      label = stringResource(R.string.label_line_height),
+      value = config.lineHeightMultiplier,
+      valueDisplay = "${String.format("%.2f", config.lineHeightMultiplier)}x",
+      onValueChange = { onConfigChange(config.copy(lineHeightMultiplier = it)) },
+      range = 1.0f..1.8f
+    )
+  }
+}
+
+// -------------------------------------------------------------
+// TEXT: TEXT APPEARANCE
+// -------------------------------------------------------------
+@Composable
+private fun TextAppearanceSection(
+  config: CaptionConfig,
+  onConfigChange: (CaptionConfig) -> Unit,
+  openColorPicker: (Int, Long) -> Unit
+) {
+  DensitySectionCard(title = stringResource(R.string.section_text_appearance)) {
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      CompactColorButton(
+        label = stringResource(R.string.color_target_text),
+        colorArgb = config.textColor,
+        opacity = config.textOpacity,
+        onClick = { openColorPicker(R.string.color_target_text, config.textColor) },
+        testTag = "btn_text_color"
+      )
+
       Row(
-        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
       ) {
-        IconButton(
-          onClick = {
-            val newScale = (config.fontScale - 0.05f).coerceIn(0.20f, 3.00f)
-            onConfigChange(config.copy(fontScale = ((newScale * 100).roundToInt() / 100f)))
-          },
-          modifier = Modifier
-            .size(32.dp)
-            .background(MaterialTheme.colorScheme.surface, CircleShape)
-            .testTag("scale_decrease_button")
-        ) {
-          Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.cd_decrease_scale), modifier = Modifier.size(16.dp))
-        }
-
-        Slider(
-          value = config.fontScale,
-          onValueChange = { raw ->
-            val rounded = (raw * 100).roundToInt() / 100f
-            onConfigChange(config.copy(fontScale = rounded))
-          },
-          valueRange = 0.20f..2.50f,
-          modifier = Modifier
-            .weight(1f)
-            .testTag("scale_slider"),
-          colors = SliderDefaults.colors(
-            thumbColor = MaterialTheme.colorScheme.primary,
-            activeTrackColor = MaterialTheme.colorScheme.primary
-          )
+        Text(
+          text = stringResource(R.string.label_bold),
+          style = MaterialTheme.typography.labelMedium,
+          fontWeight = FontWeight.SemiBold
         )
-
-        IconButton(
-          onClick = {
-            val newScale = (config.fontScale + 0.05f).coerceIn(0.20f, 3.00f)
-            onConfigChange(config.copy(fontScale = ((newScale * 100).roundToInt() / 100f)))
-          },
-          modifier = Modifier
-            .size(32.dp)
-            .background(MaterialTheme.colorScheme.surface, CircleShape)
-            .testTag("scale_increase_button")
-        ) {
-          Icon(Icons.Default.Add, contentDescription = stringResource(R.string.cd_increase_scale), modifier = Modifier.size(16.dp))
-        }
-
-        // Value Badge
-        Surface(
-          shape = RoundedCornerShape(6.dp),
-          color = MaterialTheme.colorScheme.primaryContainer,
-          modifier = Modifier.testTag("scale_value_chip")
-        ) {
-          Text(
-            text = "${String.format("%.2f", config.fontScale)}x",
-            fontFamily = FontFamily.Monospace,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-          )
-        }
-      }
-
-      Text(
-        text = stringResource(
-          R.string.scale_explanation,
-          String.format("%.2f", config.fontScale)
-        ),
-        style = MaterialTheme.typography.labelSmall,
-        fontSize = 9.5.sp,
-        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-        modifier = Modifier.padding(top = 2.dp, start = 2.dp)
-      )
-    }
-
-    // -------------------------------------------------------------
-    // SECTION 2: TEXT APPEARANCE
-    // -------------------------------------------------------------
-    DensitySectionCard(title = stringResource(R.string.section_text_appearance)) {
-      // Row 1: Color Button + Bold Switch
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-      ) {
-        CompactColorButton(
-          label = stringResource(R.string.color_target_text),
-          colorArgb = config.textColor,
-          opacity = config.textOpacity,
-          onClick = {
-            activeColorValue = config.textColor
-            activeColorPickerTarget = R.string.color_target_text
-          },
-          testTag = "btn_text_color"
-        )
-
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-          Text(
-            text = stringResource(R.string.label_bold),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold
-          )
-          Switch(
-            checked = config.isBold,
-            onCheckedChange = { onConfigChange(config.copy(isBold = it)) },
-            modifier = Modifier.size(width = 44.dp, height = 28.dp)
-          )
-        }
-      }
-
-      Spacer(modifier = Modifier.height(4.dp))
-
-      // Row 2: Text Opacity
-      CompactSliderRow(
-        label = stringResource(R.string.label_text_opacity),
-        value = config.textOpacity,
-        valueDisplay = "${(config.textOpacity * 100).roundToInt()}%",
-        onValueChange = { onConfigChange(config.copy(textOpacity = it)) },
-        range = 0.1f..1.0f
-      )
-
-      Spacer(modifier = Modifier.height(4.dp))
-
-      // Row 3: Font Family Chips
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
-      ) {
-        CaptionFontFamily.values().forEach { family ->
-          val isSelected = config.fontFamily == family
-          FilterChip(
-            selected = isSelected,
-            onClick = { onConfigChange(config.copy(fontFamily = family)) },
-            label = { Text(stringResource(family.labelRes), fontSize = 10.sp) },
-            colors = FilterChipDefaults.filterChipColors(
-              selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-              selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-          )
-        }
-      }
-    }
-
-    // -------------------------------------------------------------
-    // SECTION 3: BACKGROUND CONTAINER
-    // -------------------------------------------------------------
-    DensitySectionCard(title = stringResource(R.string.section_background_container)) {
-      // Row 1: Background Color Button
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-      ) {
-        CompactColorButton(
-          label = stringResource(R.string.color_target_background),
-          colorArgb = config.backgroundColor,
-          opacity = config.backgroundOpacity,
-          onClick = {
-            activeColorValue = config.backgroundColor
-            activeColorPickerTarget = R.string.color_target_background
-          },
-          testTag = "btn_bg_color"
-        )
-      }
-
-      Spacer(modifier = Modifier.height(4.dp))
-
-      // Row 2: Opacity Slider
-      CompactSliderRow(
-        label = stringResource(R.string.label_bg_opacity),
-        value = config.backgroundOpacity,
-        valueDisplay = "${(config.backgroundOpacity * 100).roundToInt()}%",
-        onValueChange = { onConfigChange(config.copy(backgroundOpacity = it)) },
-        range = 0f..1.0f
-      )
-
-      Spacer(modifier = Modifier.height(4.dp))
-
-      // Row 3: Corner Radius
-      CompactSliderRow(
-        label = stringResource(R.string.label_corner_radius),
-        value = config.backgroundCornerRadius,
-        valueDisplay = "${config.backgroundCornerRadius.roundToInt()} dp",
-        onValueChange = { onConfigChange(config.copy(backgroundCornerRadius = it)) },
-        range = 0f..16f
-      )
-
-      Spacer(modifier = Modifier.height(4.dp))
-
-      // Row 4: Horizontal Padding
-      CompactSliderRow(
-        label = stringResource(R.string.label_horiz_padding),
-        value = config.backgroundPaddingH,
-        valueDisplay = "${config.backgroundPaddingH.roundToInt()} dp",
-        onValueChange = { onConfigChange(config.copy(backgroundPaddingH = it)) },
-        range = 2f..16f
-      )
-    }
-
-    // -------------------------------------------------------------
-    // SECTION 4: EDGE & SHADOW
-    // -------------------------------------------------------------
-    DensitySectionCard(title = stringResource(R.string.section_edge_effect)) {
-      // Edge Type Chips
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
-      ) {
-        EdgeType.values().forEach { type ->
-          val isSelected = config.edgeType == type
-          FilterChip(
-            selected = isSelected,
-            onClick = { onConfigChange(config.copy(edgeType = type)) },
-            label = { Text(stringResource(type.labelRes), fontSize = 10.sp) },
-            colors = FilterChipDefaults.filterChipColors(
-              selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-              selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-          )
-        }
-      }
-
-      if (config.edgeType != EdgeType.NONE) {
-        Spacer(modifier = Modifier.height(4.dp))
-
-        // Edge Color Button
-        CompactColorButton(
-          label = stringResource(R.string.color_button_edge_shadow),
-          colorArgb = config.edgeColor,
-          opacity = 1f,
-          onClick = {
-            activeColorValue = config.edgeColor
-            activeColorPickerTarget = R.string.color_target_edge
-          },
-          testTag = "btn_edge_color"
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        // Edge Thickness / Depth
-        CompactSliderRow(
-          label = stringResource(R.string.label_edge_thickness),
-          value = config.edgeWidth,
-          valueDisplay = "${String.format("%.1f", config.edgeWidth)}x",
-          onValueChange = { onConfigChange(config.copy(edgeWidth = it)) },
-          range = 0.5f..3.0f
+        Switch(
+          checked = config.isBold,
+          onCheckedChange = { onConfigChange(config.copy(isBold = it)) },
+          modifier = Modifier.size(width = 44.dp, height = 28.dp)
         )
       }
     }
 
-    // -------------------------------------------------------------
-    // SECTION 5: WINDOW & POSITION
-    // -------------------------------------------------------------
-    DensitySectionCard(title = stringResource(R.string.section_window_position)) {
-      // Window Color Button
+    Spacer(modifier = Modifier.height(4.dp))
+
+    CompactSliderRow(
+      label = stringResource(R.string.label_text_opacity),
+      value = config.textOpacity,
+      valueDisplay = "${(config.textOpacity * 100).roundToInt()}%",
+      onValueChange = { onConfigChange(config.copy(textOpacity = it)) },
+      range = 0.1f..1.0f
+    )
+
+    Spacer(modifier = Modifier.height(4.dp))
+
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .horizontalScroll(rememberScrollState()),
+      horizontalArrangement = Arrangement.spacedBy(6.dp),
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      CaptionFontFamily.values().forEach { family ->
+        val isSelected = config.fontFamily == family
+        FilterChip(
+          selected = isSelected,
+          onClick = { onConfigChange(config.copy(fontFamily = family)) },
+          label = { Text(stringResource(family.labelRes), fontSize = 10.sp) },
+          colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+          )
+        )
+      }
+    }
+  }
+}
+
+// -------------------------------------------------------------
+// BACKGROUND: LINE BACKGROUND + WINDOW BACKGROUND
+// -------------------------------------------------------------
+@Composable
+private fun BackgroundSection(
+  config: CaptionConfig,
+  onConfigChange: (CaptionConfig) -> Unit,
+  openColorPicker: (Int, Long) -> Unit
+) {
+  DensitySectionCard(title = stringResource(R.string.section_background_container)) {
+    CompactColorButton(
+      label = stringResource(R.string.color_target_background),
+      colorArgb = config.backgroundColor,
+      opacity = config.backgroundOpacity,
+      onClick = { openColorPicker(R.string.color_target_background, config.backgroundColor) },
+      testTag = "btn_bg_color"
+    )
+
+    Spacer(modifier = Modifier.height(4.dp))
+
+    CompactSliderRow(
+      label = stringResource(R.string.label_bg_opacity),
+      value = config.backgroundOpacity,
+      valueDisplay = "${(config.backgroundOpacity * 100).roundToInt()}%",
+      onValueChange = { onConfigChange(config.copy(backgroundOpacity = it)) },
+      range = 0f..1.0f
+    )
+
+    Spacer(modifier = Modifier.height(4.dp))
+
+    CompactSliderRow(
+      label = stringResource(R.string.label_corner_radius),
+      value = config.backgroundCornerRadius,
+      valueDisplay = "${config.backgroundCornerRadius.roundToInt()} dp",
+      onValueChange = { onConfigChange(config.copy(backgroundCornerRadius = it)) },
+      range = 0f..16f
+    )
+
+    Spacer(modifier = Modifier.height(4.dp))
+
+    CompactSliderRow(
+      label = stringResource(R.string.label_horiz_padding),
+      value = config.backgroundPaddingH,
+      valueDisplay = "${config.backgroundPaddingH.roundToInt()} dp",
+      onValueChange = { onConfigChange(config.copy(backgroundPaddingH = it)) },
+      range = 2f..16f
+    )
+  }
+}
+
+@Composable
+private fun WindowBackgroundSection(
+  config: CaptionConfig,
+  onConfigChange: (CaptionConfig) -> Unit,
+  openColorPicker: (Int, Long) -> Unit
+) {
+  DensitySectionCard(title = stringResource(R.string.section_window_background)) {
+    CompactColorButton(
+      label = stringResource(R.string.color_button_window_box),
+      colorArgb = config.windowColor,
+      opacity = config.windowOpacity,
+      onClick = { openColorPicker(R.string.color_target_window, config.windowColor) },
+      testTag = "btn_window_color"
+    )
+
+    Spacer(modifier = Modifier.height(4.dp))
+
+    CompactSliderRow(
+      label = stringResource(R.string.label_window_opacity),
+      value = config.windowOpacity,
+      valueDisplay = "${(config.windowOpacity * 100).roundToInt()}%",
+      onValueChange = { onConfigChange(config.copy(windowOpacity = it)) },
+      range = 0f..1.0f
+    )
+  }
+}
+
+// -------------------------------------------------------------
+// EDGE: EDGE & 3D EFFECT
+// -------------------------------------------------------------
+@Composable
+private fun EdgeSection(
+  config: CaptionConfig,
+  onConfigChange: (CaptionConfig) -> Unit,
+  openColorPicker: (Int, Long) -> Unit
+) {
+  DensitySectionCard(title = stringResource(R.string.section_edge_effect)) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .horizontalScroll(rememberScrollState()),
+      horizontalArrangement = Arrangement.spacedBy(6.dp),
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      EdgeType.values().forEach { type ->
+        val isSelected = config.edgeType == type
+        FilterChip(
+          selected = isSelected,
+          onClick = { onConfigChange(config.copy(edgeType = type)) },
+          label = { Text(stringResource(type.labelRes), fontSize = 10.sp) },
+          colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+          )
+        )
+      }
+    }
+
+    if (config.edgeType != EdgeType.NONE) {
+      Spacer(modifier = Modifier.height(4.dp))
+
       CompactColorButton(
-        label = stringResource(R.string.color_button_window_box),
-        colorArgb = config.windowColor,
-        opacity = config.windowOpacity,
-        onClick = {
-          activeColorValue = config.windowColor
-          activeColorPickerTarget = R.string.color_target_window
-        },
-        testTag = "btn_window_color"
+        label = stringResource(R.string.color_button_edge_shadow),
+        colorArgb = config.edgeColor,
+        opacity = 1f,
+        onClick = { openColorPicker(R.string.color_target_edge, config.edgeColor) },
+        testTag = "btn_edge_color"
       )
 
       Spacer(modifier = Modifier.height(4.dp))
 
-      // Window Opacity
       CompactSliderRow(
-        label = stringResource(R.string.label_window_opacity),
-        value = config.windowOpacity,
-        valueDisplay = "${(config.windowOpacity * 100).roundToInt()}%",
-        onValueChange = { onConfigChange(config.copy(windowOpacity = it)) },
-        range = 0f..1.0f
-      )
-
-      Spacer(modifier = Modifier.height(4.dp))
-
-      // Vertical Offset from Bottom
-      CompactSliderRow(
-        label = stringResource(R.string.label_bottom_distance),
-        value = config.verticalPositionPercent,
-        valueDisplay = "${(config.verticalPositionPercent * 100).roundToInt()}%",
-        onValueChange = { onConfigChange(config.copy(verticalPositionPercent = it)) },
-        range = 0.05f..0.45f
-      )
-
-      Spacer(modifier = Modifier.height(4.dp))
-
-      // Line Height Spacing
-      CompactSliderRow(
-        label = stringResource(R.string.label_line_height),
-        value = config.lineHeightMultiplier,
-        valueDisplay = "${String.format("%.2f", config.lineHeightMultiplier)}x",
-        onValueChange = { onConfigChange(config.copy(lineHeightMultiplier = it)) },
-        range = 1.0f..1.8f
+        label = stringResource(R.string.label_edge_thickness),
+        value = config.edgeWidth,
+        valueDisplay = "${String.format("%.1f", config.edgeWidth)}x",
+        onValueChange = { onConfigChange(config.copy(edgeWidth = it)) },
+        range = 0.5f..3.0f
       )
     }
   }

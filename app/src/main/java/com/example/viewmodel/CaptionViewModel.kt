@@ -5,8 +5,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.R
 import com.example.model.CaptionConfig
-import com.example.model.DefaultPresets
 import com.example.model.PresetConfig
+import com.example.model.StylingCategory
+import com.example.service.PresetStore
 import com.example.service.SystemCaptionBridge
 import com.example.ui.components.PreviewBackdrop
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -17,15 +18,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-enum class TunerTab(val labelRes: Int) {
-  SCALE(R.string.tab_size_scale),
-  COLORS(R.string.tab_colors_opacity),
-  EDGES(R.string.tab_edges_shadow),
-  HIDDEN(R.string.tab_hidden_settings),
-  PRESETS(R.string.tab_presets_text),
-  SYSTEM(R.string.tab_system_sync)
-}
-
 class CaptionViewModel(application: Application) : AndroidViewModel(application) {
 
   private val appContext = getApplication<Application>()
@@ -33,6 +25,7 @@ class CaptionViewModel(application: Application) : AndroidViewModel(application)
   private fun text(resId: Int, vararg args: Any): String = appContext.getString(resId, *args)
 
   private val bridge = SystemCaptionBridge(application)
+  private val presetStore = PresetStore(application)
 
   private val _systemConfig = MutableStateFlow(bridge.readSystemConfig())
   val systemConfig: StateFlow<CaptionConfig> = _systemConfig.asStateFlow()
@@ -59,11 +52,14 @@ class CaptionViewModel(application: Application) : AndroidViewModel(application)
   private val _isFullscreen = MutableStateFlow(false)
   val isFullscreen: StateFlow<Boolean> = _isFullscreen.asStateFlow()
 
-  private val _activeTab = MutableStateFlow(TunerTab.SCALE)
-  val activeTab: StateFlow<TunerTab> = _activeTab.asStateFlow()
+  private val _activeCategory = MutableStateFlow(StylingCategory.LAYOUT)
+  val activeCategory: StateFlow<StylingCategory> = _activeCategory.asStateFlow()
 
-  private val _userPresets = MutableStateFlow<List<PresetConfig>>(emptyList())
+  private val _userPresets = MutableStateFlow(presetStore.loadUserPresets())
   val userPresets: StateFlow<List<PresetConfig>> = _userPresets.asStateFlow()
+
+  private val _activePresetId = MutableStateFlow<String?>(null)
+  val activePresetId: StateFlow<String?> = _activePresetId.asStateFlow()
 
   private val _uiEvents = MutableSharedFlow<String>()
   val uiEvents: SharedFlow<String> = _uiEvents.asSharedFlow()
@@ -79,10 +75,11 @@ class CaptionViewModel(application: Application) : AndroidViewModel(application)
 
   fun updateCustomConfig(transform: (CaptionConfig) -> CaptionConfig) {
     _customConfig.value = transform(_customConfig.value)
+    _activePresetId.value = null
   }
 
-  fun setTab(tab: TunerTab) {
-    _activeTab.value = tab
+  fun setCategory(category: StylingCategory) {
+    _activeCategory.value = category
   }
 
   fun setPreviewText(text: String) {
@@ -105,6 +102,7 @@ class CaptionViewModel(application: Application) : AndroidViewModel(application)
     val currentSystem = bridge.readSystemConfig()
     _systemConfig.value = currentSystem
     _customConfig.value = currentSystem
+    _activePresetId.value = null
     viewModelScope.launch {
       _uiEvents.emit(text(R.string.msg_synced_from_os))
     }
@@ -143,16 +141,44 @@ class CaptionViewModel(application: Application) : AndroidViewModel(application)
     }
   }
 
+  fun applyPreset(preset: PresetConfig) {
+    _customConfig.value = preset.config
+    _activePresetId.value = preset.id
+    viewModelScope.launch {
+      _uiEvents.emit(text(R.string.preset_applied, preset.displayName(appContext)))
+    }
+  }
+
   fun savePreset(name: String, config: CaptionConfig) {
+    val trimmed = name.trim()
+    if (trimmed.isEmpty()) {
+      viewModelScope.launch {
+        _uiEvents.emit(text(R.string.preset_name_blank))
+      }
+      return
+    }
     val newPreset = PresetConfig(
       id = "custom_${System.currentTimeMillis()}",
-      name = name,
+      name = trimmed,
       description = text(R.string.preset_custom_description, String.format("%.2f", config.fontScale)),
       config = config
     )
     _userPresets.value = _userPresets.value + newPreset
+    presetStore.saveUserPresets(_userPresets.value)
+    _activePresetId.value = newPreset.id
     viewModelScope.launch {
-      _uiEvents.emit(text(R.string.preset_saved, name))
+      _uiEvents.emit(text(R.string.preset_saved, newPreset.name))
+    }
+  }
+
+  fun deletePreset(preset: PresetConfig) {
+    _userPresets.value = _userPresets.value.filterNot { it.id == preset.id }
+    presetStore.saveUserPresets(_userPresets.value)
+    if (_activePresetId.value == preset.id) {
+      _activePresetId.value = null
+    }
+    viewModelScope.launch {
+      _uiEvents.emit(text(R.string.preset_deleted, preset.displayName(appContext)))
     }
   }
 }

@@ -6,12 +6,25 @@
     <string name="cd_sync_from_os">Sync from OS caption settings</string>
     <string name="action_apply">Apply</string>
 
-    <string name="tab_size_scale">Size &amp; Scale</string>
-    <string name="tab_colors_opacity">Colors &amp; Opacity</string>
-    <string name="tab_edges_shadow">Edges &amp; Shadow</string>
-    <string name="tab_hidden_settings">Hidden Settings</string>
-    <string name="tab_presets_text">Presets &amp; Text</string>
-    <string name="tab_system_sync">System Sync</string>
+    <string name="category_layout">Layout</string>
+    <string name="category_text">Text</string>
+    <string name="category_background">Background</string>
+    <string name="category_edge">Edge</string>
+
+    <string name="cd_presets">Presets</string>
+    <string name="sheet_presets_title">Presets</string>
+    <string name="sheet_presets_subtitle">Save and switch caption style presets</string>
+    <string name="section_save_current_preset">SAVE CURRENT STYLE</string>
+    <string name="field_preset_name">Preset name</string>
+    <string name="action_save_preset">Save Preset</string>
+    <string name="section_user_presets">MY PRESETS</string>
+    <string name="section_builtin_presets">BUILT-IN PRESETS</string>
+    <string name="presets_empty_hint">No saved presets yet. Name your current style above and save it to switch back anytime.</string>
+    <string name="preset_applied">Applied preset: %1$s</string>
+    <string name="preset_deleted">Deleted preset: %1$s</string>
+    <string name="preset_name_blank">Enter a preset name first</string>
+    <string name="preset_active_badge">Active preset</string>
+    <string name="action_delete_preset">Delete preset</string>
 
     <string name="msg_synced_from_os">Synced custom preview with Android OS settings</string>
     <string name="msg_permission_granted">WRITE_SECURE_SETTINGS is granted!</string>
@@ -69,6 +82,8 @@
     <string name="section_background_container">BACKGROUND CONTAINER</string>
     <string name="section_edge_effect">EDGE &amp; 3D EFFECT</string>
     <string name="section_window_position">WINDOW &amp; POSITION</string>
+    <string name="section_position_layout">POSITION &amp; SPACING</string>
+    <string name="section_window_background">WINDOW BACKGROUND</string>
     <string name="color_button_edge_shadow">Edge / Shadow Color</string>
     <string name="color_button_window_box">Window Box Color</string>
     <string name="cd_pick_color">Pick custom color</string>

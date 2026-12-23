@@ -6,12 +6,25 @@
     <string name="cd_sync_from_os">從系統字幕設定同步</string>
     <string name="action_apply">套用</string>
 
-    <string name="tab_size_scale">尺寸與縮放</string>
-    <string name="tab_colors_opacity">顏色與透明度</string>
-    <string name="tab_edges_shadow">邊緣與陰影</string>
-    <string name="tab_hidden_settings">隱藏設定</string>
-    <string name="tab_presets_text">預設與文字</string>
-    <string name="tab_system_sync">系統同步</string>
+    <string name="category_layout">版面</string>
+    <string name="category_text">文字</string>
+    <string name="category_background">背景</string>
+    <string name="category_edge">邊緣</string>
+
+    <string name="cd_presets">預設</string>
+    <string name="sheet_presets_title">預設</string>
+    <string name="sheet_presets_subtitle">儲存並切換字幕樣式預設</string>
+    <string name="section_save_current_preset">儲存目前樣式</string>
+    <string name="field_preset_name">預設名稱</string>
+    <string name="action_save_preset">儲存預設</string>
+    <string name="section_user_presets">我的預設</string>
+    <string name="section_builtin_presets">內建預設</string>
+    <string name="presets_empty_hint">尚未儲存任何預設。請在上方為目前的樣式命名並儲存，之後即可隨時切換。</string>
+    <string name="preset_applied">已套用預設：%1$s</string>
+    <string name="preset_deleted">已刪除預設：%1$s</string>
+    <string name="preset_name_blank">請先輸入預設名稱</string>
+    <string name="preset_active_badge">目前預設</string>
+    <string name="action_delete_preset">刪除預設</string>
 
     <string name="msg_synced_from_os">已從 Android 系統字幕設定同步自訂預覽</string>
     <string name="msg_permission_granted">已授予 WRITE_SECURE_SETTINGS 權限！</string>
@@ -69,6 +82,8 @@
     <string name="section_background_container">背景容器</string>
     <string name="section_edge_effect">邊緣與 3D 效果</string>
     <string name="section_window_position">視窗與位置</string>
+    <string name="section_position_layout">位置與間距</string>
+    <string name="section_window_background">視窗背景框</string>
     <string name="color_button_edge_shadow">邊緣／陰影顏色</string>
     <string name="color_button_window_box">視窗框顏色</string>
     <string name="cd_pick_color">選擇自訂顏色</string>
