@@ -1,0 +1,11 @@
+{
+  "peacock.color": "#E6397C",
+  "workbench.colorCustomizations": {
+    "titleBar.activeBackground": "#E6397C",
+    "titleBar.activeForeground": "#FFFFFF",
+    "activityBar.background": "#E6397C",
+    "activityBar.foreground": "#FFFFFF",
+    "statusBar.background": "#E6397C",
+    "statusBar.foreground": "#FFFFFF"
+  }
+}
